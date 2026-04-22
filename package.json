@@ -1,0 +1,24 @@
+{
+  "name": "kira-cli",
+  "version": "1.0.0",
+  "description": "A modern CLI tool with AI chat and SSH capabilities",
+  "main": "src/index.js",
+  "bin": {
+    "kira": "bin/kira"
+  },
+  "scripts": {
+    "start": "node bin/kira",
+    "test": "echo \"No tests yet\" && exit 0"
+  },
+  "keywords": ["cli", "ai", "ssh", "chat"],
+  "author": "",
+  "license": "MIT",
+  "engines": {
+    "node": ">=12.0.0"
+  },
+  "dependencies": {
+    "commander": "^9.0.0",
+    "inquirer": "^8.0.0",
+    "ssh2": "^1.11.0"
+  }
+}
