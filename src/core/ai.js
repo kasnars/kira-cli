@@ -16,8 +16,26 @@ function makeRequest(modelConfig, messages, onChunk, onComplete, onError) {
   var modelName = modelConfig.modelName || 'gpt-3.5-turbo';
   var isStream = modelConfig.stream !== false;
 
+  // Debug: show request info
+  console.log(colors.dim('  Requesting: ' + endpoint));
+  console.log(colors.dim('  Model ID: ' + modelName));
+
   var parsed = parseUrl(endpoint);
-  var path = parsed.path;
+  
+  // Ensure path includes query string if present
+  var requestPath = parsed.path || '/';
+  
+  // Auto-complete common API paths if only base URL is provided
+  if (requestPath === '/' || requestPath === '/v1' || requestPath === '/v1/' || requestPath === '/api' || requestPath === '/api/') {
+    requestPath = '/v1/chat/completions';
+    console.log(colors.dim('  Auto-completing path to: ' + requestPath));
+  }
+  
+  if (parsed.search) {
+    requestPath = parsed.pathname + parsed.search;
+  }
+
+  console.log(colors.dim('  Host: ' + parsed.hostname + ' | Path: ' + requestPath));
 
   var postData = JSON.stringify({
     model: modelName,
@@ -28,7 +46,7 @@ function makeRequest(modelConfig, messages, onChunk, onComplete, onError) {
   var options = {
     hostname: parsed.hostname,
     port: parsed.port || (parsed.protocol === 'https:' ? 443 : 80),
-    path: path,
+    path: requestPath,
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -60,39 +78,60 @@ function makeRequest(modelConfig, messages, onChunk, onComplete, onError) {
     if (isStream) {
       // Handle streaming response
       var buffer = '';
+      var fullResponse = ''; // Accumulate full response for debugging
 
       res.on('data', function(chunk) {
         buffer += chunk.toString();
+        
+        // Debug: show raw chunk
+        // console.log(colors.dim('  Raw chunk: ' + chunk.toString().substring(0, 100)));
 
         var lines = buffer.split('\n');
         buffer = lines.pop() || ''; // Keep incomplete line in buffer
-
+        
         for (var i = 0; i < lines.length; i++) {
           var line = lines[i].trim();
           if (line === '' || line === 'data: [DONE]') {
             continue;
           }
 
+          // Handle both 'data: {...}' and '[DONE]' formats
           if (line.indexOf('data: ') === 0) {
-            line = line.slice(6); // Remove 'data: ' prefix
+            line = line.slice(6);
+          } else if (line === '[DONE]') {
+            continue;
           }
 
           try {
             var data = JSON.parse(line);
             var content = '';
-            if (data.choices && data.choices[0] && data.choices[0].delta) {
-              content = data.choices[0].delta.content || '';
+            
+            // Support different response formats (OpenAI and DeepSeek)
+            if (data.choices && data.choices[0]) {
+              if (data.choices[0].delta && data.choices[0].delta.content) {
+                content = data.choices[0].delta.content;
+              } else if (data.choices[0].text) {
+                // Some APIs use 'text' instead of 'delta'
+                content = data.choices[0].text;
+              }
             }
+            
             if (content) {
+              fullResponse += content;
               onChunk(content);
             }
           } catch (e) {
-            // Skip malformed JSON
+            // Debug: show parse error
+            console.log(colors.error('  Parse error for line: ' + line.substring(0, 50)));
           }
         }
       });
 
       res.on('end', function() {
+        // Debug: show full response
+        if (!fullResponse) {
+          console.log(colors.error('  No content received! Buffer: ' + buffer));
+        }
         onComplete();
       });
     } else {

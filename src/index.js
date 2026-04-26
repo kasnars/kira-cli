@@ -10,10 +10,24 @@ var colors = require('./ui/colors');
 
 var rl = null;
 var shouldExit = true;
+var currentMode = 'main';
+var hasStarted = false;
 
 function start() {
-  // Show banner
-  prompt.showBanner();
+  // Show banner only on first start
+  if (!hasStarted) {
+    prompt.showBanner();
+    hasStarted = true;
+  }
+
+  currentMode = 'main';
+  console.log(colors.dim('  Type /help for available commands.'));
+  console.log('');
+
+  // Set mainApp reference for mode switching
+  chatMode.setMainApp(module.exports);
+  sshMode.setMainApp(module.exports);
+  configMode.setMainApp(module.exports);
 
   // Check if first run
   var models = config.listModels();
@@ -81,21 +95,15 @@ function handleCommand(input, callback) {
       return;
 
     case '/chat':
-      shouldExit = false;
-      rl.close();
-      chatMode.startChatMode(function() {
-        shouldExit = true;
-        start();
-      });
+      switchToChat();
       return;
 
     case '/config':
-      shouldExit = false;
-      rl.close();
-      configMode.startConfigMode(function() {
-        shouldExit = true;
-        start();
-      });
+      switchToConfig();
+      return;
+
+    case '/ssh':
+      switchToSsh();
       return;
 
     default:
@@ -137,6 +145,55 @@ function handleCommand(input, callback) {
   if (callback) callback();
 }
 
+// Mode switching functions - can be called from other modes
+function switchToChat() {
+  shouldExit = false;  // Set before closing to prevent exit
+  if (rl) {
+    rl.close();
+  }
+  chatMode.startChatMode(true, function() {
+    shouldExit = true;
+    start();
+  });
+}
+
+function switchToConfig() {
+  shouldExit = false;  // Set before closing to prevent exit
+  if (rl) {
+    rl.close();
+  }
+  configMode.startConfigMode(true, function() {
+    shouldExit = true;
+    start();
+  });
+}
+
+function switchToSsh() {
+  shouldExit = false;  // Set before closing to prevent exit
+  if (rl) {
+    rl.close();
+  }
+  sshMode.startSshMode(true, function() {
+    shouldExit = true;
+    start();
+  });
+}
+
+function switchToSshHost(hostConfig) {
+  shouldExit = false;  // Set before closing to prevent exit
+  if (rl) {
+    rl.close();
+  }
+  sshMode.startSshModeWithHost(hostConfig, true, function() {
+    shouldExit = true;
+    start();
+  });
+}
+
 module.exports = {
-  start: start
+  start: start,
+  switchToChat: switchToChat,
+  switchToConfig: switchToConfig,
+  switchToSsh: switchToSsh,
+  switchToSshHost: switchToSshHost
 };

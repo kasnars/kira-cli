@@ -6,6 +6,7 @@ var config = require('../core/config');
 var ai = require('../core/ai');
 var prompt = require('../ui/prompt');
 var colors = require('../ui/colors');
+var mainApp = null;
 
 var conversationHistory = [];
 var currentModel = null;
@@ -25,7 +26,8 @@ function loadPresets() {
   }
 }
 
-function startChatMode(callback) {
+function startChatMode(showHelp, callback) {
+  // Store reference to main app for mode switching
   // Get default model
   currentModel = config.getDefaultModel();
 
@@ -38,9 +40,16 @@ function startChatMode(callback) {
   }
 
   conversationHistory = [];
-  console.log(colors.chat('  Entered chat mode. Using model: ') + colors.bold(currentModel.name));
+  console.log(colors.chat('  Entered chat mode.'));
+  console.log(colors.dim('  Model: ') + colors.bold(currentModel.name) + colors.dim(' (' + (currentModel.modelName || 'default') + ')'));
+  console.log(colors.dim('  API: ') + currentModel.url);
   console.log(colors.dim('  Type /help for available commands.'));
   console.log('');
+  
+  // Show help on switch if requested
+  if (showHelp) {
+    prompt.showChatHelp();
+  }
 
   rl = readline.createInterface({
     input: process.stdin,
@@ -131,7 +140,60 @@ function handleChatCommand(input, callback) {
       }
       break;
 
+    case '/config':
+      if (mainApp) {
+        mainApp.switchToConfig();
+        rl.close();  // Close after mainApp starts transition
+      } else {
+        console.log(colors.error('  Cannot switch modes. Please exit and run /config.'));
+        console.log('');
+        if (callback) callback();
+      }
+      return;
+
+    case '/ssh':
+      if (mainApp) {
+        mainApp.switchToSsh();
+        rl.close();  // Close after mainApp starts transition
+      } else {
+        console.log(colors.error('  Cannot switch modes. Please exit and run /ssh.'));
+        console.log('');
+        if (callback) callback();
+      }
+      return;
+
     default:
+      // Check for SSH quick connect
+      if (cmd.indexOf('/ssh-') === 0) {
+        var hostName = input.substring(5);
+        if (!hostName) {
+          console.log(colors.error('  Usage: /ssh-<hostname>'));
+          console.log(colors.dim('  Example: /ssh-prod'));
+          console.log('');
+          if (callback) callback();
+          return;
+        }
+
+        var hostConfig = config.getSshHost(hostName);
+        if (!hostConfig) {
+          console.log(colors.error('  SSH host not found: ' + hostName));
+          console.log(colors.dim('  Use /config to configure SSH hosts.'));
+          console.log('');
+          if (callback) callback();
+          return;
+        }
+
+        if (mainApp) {
+          mainApp.switchToSshHost(hostConfig);
+          rl.close();  // Close after mainApp starts transition
+        } else {
+          console.log(colors.error('  Cannot switch modes. Please exit and use /ssh-' + hostName));
+          console.log('');
+          if (callback) callback();
+        }
+        return;
+      }
+
       console.log(colors.error('  Unknown command: ' + cmd));
       console.log(colors.dim('  Type /help for available commands.'));
       console.log('');
@@ -260,5 +322,8 @@ function usePreset(name) {
 }
 
 module.exports = {
-  startChatMode: startChatMode
+  startChatMode: startChatMode,
+  setMainApp: function(app) {
+    mainApp = app;
+  }
 };

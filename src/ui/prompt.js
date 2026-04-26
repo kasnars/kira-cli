@@ -62,6 +62,9 @@ function showChatHelp() {
     { command: '/preset <name>', description: 'Use a preset prompt' },
     { command: '/list', description: 'List available models' },
     { command: '/clear', description: 'Clear conversation history' },
+    { command: '/config', description: 'Switch to config mode' },
+    { command: '/ssh', description: 'Switch to SSH mode' },
+    { command: '/ssh-<name>', description: 'Connect to SSH host' },
     { command: '/help', description: 'Show this help message' },
     { command: '/exit', description: 'Exit chat mode' },
     { command: '/quit', description: 'Exit chat mode' }
@@ -75,7 +78,10 @@ function showSshHelp() {
   console.log('\n' + colors.heading('  SSH Mode Commands:'));
   formatHelp([
     { command: '/list', description: 'List configured SSH hosts' },
+    { command: '/ssh-<name>', description: 'Connect to SSH host' },
     { command: '/disconnect', description: 'Disconnect from current server' },
+    { command: '/chat', description: 'Switch to chat mode' },
+    { command: '/config', description: 'Switch to config mode' },
     { command: '/help', description: 'Show this help message' },
     { command: '/exit', description: 'Exit SSH mode' },
     { command: '/quit', description: 'Exit SSH mode' }
@@ -91,10 +97,15 @@ function showConfigHelp() {
     { command: '/model add', description: 'Add a new AI model' },
     { command: '/model list', description: 'List all AI models' },
     { command: '/model remove <name>', description: 'Remove an AI model' },
+    { command: '/model edit <name>', description: 'Edit an AI model' },
     { command: '/model default <name>', description: 'Set default AI model' },
     { command: '/ssh add', description: 'Add a new SSH host' },
     { command: '/ssh list', description: 'List all SSH hosts' },
     { command: '/ssh remove <name>', description: 'Remove an SSH host' },
+    { command: '/ssh edit <name>', description: 'Edit an SSH host' },
+    { command: '/chat', description: 'Switch to chat mode' },
+    { command: '/ssh', description: 'Switch to SSH mode' },
+    { command: '/ssh-<name>', description: 'Connect to SSH host' },
     { command: '/help', description: 'Show this help message' },
     { command: '/exit', description: 'Exit config mode' },
     { command: '/quit', description: 'Exit config mode' }

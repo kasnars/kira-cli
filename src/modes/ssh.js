@@ -5,6 +5,7 @@ var config = require('../core/config');
 var sshClient = require('../core/ssh-client');
 var prompt = require('../ui/prompt');
 var colors = require('../ui/colors');
+var mainApp = null;
 
 var currentConn = null;
 var currentStream = null;
@@ -12,11 +13,11 @@ var currentHost = null;
 var rl = null;
 var pendingHost = null;
 
-function startSshMode(callback) {
-  startSshModeWithHost(null, callback);
+function startSshMode(showHelp, callback) {
+  startSshModeWithHost(null, showHelp, callback);
 }
 
-function startSshModeWithHost(hostConfig, callback) {
+function startSshModeWithHost(hostConfig, showHelp, callback) {
   pendingHost = hostConfig;
   var hosts = config.listSshHosts();
 
@@ -33,6 +34,11 @@ function startSshModeWithHost(hostConfig, callback) {
   console.log(colors.dim('  Type /list to see configured hosts.'));
   console.log(colors.dim('  Type /ssh-<name> to connect to a host.'));
   console.log('');
+  
+  // Show help on switch if requested
+  if (showHelp) {
+    prompt.showSshHelp();
+  }
 
   rl = readline.createInterface({
     input: process.stdin,
@@ -123,6 +129,30 @@ function handleSshCommand(input, callback) {
     case '/disconnect':
       disconnect();
       break;
+
+    case '/chat':
+      disconnect();
+      if (mainApp) {
+        mainApp.switchToChat();
+        rl.close();  // Close after mainApp starts transition
+      } else {
+        console.log(colors.error('  Cannot switch modes. Please exit and run /chat.'));
+        console.log('');
+        if (callback) callback();
+      }
+      return;
+
+    case '/config':
+      disconnect();
+      if (mainApp) {
+        mainApp.switchToConfig();
+        rl.close();  // Close after mainApp starts transition
+      } else {
+        console.log(colors.error('  Cannot switch modes. Please exit and run /config.'));
+        console.log('');
+        if (callback) callback();
+      }
+      return;
 
     default:
       console.log(colors.error('  Unknown command: ' + cmd));
@@ -245,5 +275,8 @@ function listHosts() {
 
 module.exports = {
   startSshMode: startSshMode,
-  startSshModeWithHost: startSshModeWithHost
+  startSshModeWithHost: startSshModeWithHost,
+  setMainApp: function(app) {
+    mainApp = app;
+  }
 };
